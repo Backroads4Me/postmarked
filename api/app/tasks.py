@@ -351,6 +351,16 @@ def _immutable_derivative(
     return final_path, f"/media/{asset_id}/{filename}"
 
 
+def _dominant_color(image: Image.Image) -> str:
+    """Measure average #rrggbb color after normalizing any Pillow mode to RGB."""
+    rgb = image.convert("RGB")
+    rgb.thumbnail((1, 1))
+    pixel = rgb.getpixel((0, 0))
+    assert isinstance(pixel, tuple)
+    r, g, b = pixel
+    return f"#{r:02x}{g:02x}{b:02x}"
+
+
 def _media_lock_key(asset_id: uuid.UUID) -> int:
     """Map an asset UUID to PostgreSQL's signed 64-bit advisory-lock key."""
     return int.from_bytes(asset_id.bytes[:8], byteorder="big", signed=True)
@@ -594,12 +604,7 @@ def process_media_asset(asset_id: str):
                         derivative_paths["webp_sm"] = sm_url
 
                     # Dominant color from the already-thumbnailed full copy
-                    full.thumbnail((1, 1))
-                    color = full.getpixel((0, 0))
-                    if isinstance(color, int):
-                        asset.dominant_color = f"#{color:06x}"
-                    else:
-                        asset.dominant_color = f"#{color[0]:02x}{color[1]:02x}{color[2]:02x}"
+                    asset.dominant_color = _dominant_color(full)
 
                     # Blurhash from original — blurhash.encode closes the image object
                     img.thumbnail((32, 32))
