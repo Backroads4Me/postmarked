@@ -46,12 +46,12 @@ async def create_stop_admin(
     session.add(stop)
     try:
         await session.flush()
-    except IntegrityError:
+    except IntegrityError as exc:
         await session.rollback()
         raise HTTPException(
             status_code=409,
             detail=f"A stop with slug '{stop_in.slug}' already exists in this trip.",
-        )
+        ) from exc
     await log_audit_event(session, user.id, "CREATE", "Stop", stop.id)
     await session.commit()
     await session.refresh(stop)
@@ -157,12 +157,12 @@ async def update_stop_admin(
 
     try:
         await session.flush()
-    except IntegrityError:
+    except IntegrityError as exc:
         await session.rollback()
         raise HTTPException(
             status_code=409,
             detail=f"A stop with slug '{update_data.get('slug')}' already exists in this trip.",
-        )
+        ) from exc
 
     await log_audit_event(session, user.id, "UPDATE", "Stop", stop.id, update_data)
     await session.commit()

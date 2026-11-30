@@ -56,11 +56,11 @@ async def _run_pg_tool(tool: str, *tool_args: str, env: dict[str, str]) -> None:
             stdout=asyncio.subprocess.PIPE,
             stderr=asyncio.subprocess.PIPE,
         )
-    except FileNotFoundError:
+    except FileNotFoundError as exc:
         raise HTTPException(
             status_code=500,
             detail=f"{tool} is not installed in the API image — rebuild with postgresql-client-16.",
-        )
+        ) from exc
     _, stderr = await proc.communicate()
     if proc.returncode != 0:
         raise HTTPException(
@@ -493,8 +493,10 @@ async def import_backup(
                     manifest = BackupManifest(**_load_json_member(zf, "manifest.json"))
                 # Any failure to read, decode, or validate the manifest means the
                 # archive is unusable, whatever the underlying error type.
-                except Exception:  # noqa: BLE001
-                    raise HTTPException(status_code=400, detail="manifest.json is malformed.")
+                except Exception as exc:
+                    raise HTTPException(
+                        status_code=400, detail="manifest.json is malformed."
+                    ) from exc
 
                 # Nothing below this point is reversible, so establish that the
                 # archive can actually replace what it is about to destroy. A ZIP
@@ -514,12 +516,12 @@ async def import_backup(
                 # without this a corrupt dump leaves nothing behind.
                 try:
                     safety_dump = await asyncio.to_thread(create_db_dump)
-                except Exception:
+                except Exception as exc:
                     logger.exception("Pre-restore snapshot failed")
                     raise HTTPException(
                         status_code=500,
                         detail="Could not take a pre-restore snapshot; refusing to restore.",
-                    )
+                    ) from exc
                 logger.warning("Pre-restore snapshot written to %s", safety_dump)
 
                 # New-format backups carry a pg_dump archive — restore via pg_restore.
@@ -632,8 +634,8 @@ async def import_backup(
 
                 await session.commit()
                 return ImportResult(entity_counts=entity_counts, media_files_copied=media_files_copied)
-        except zipfile.BadZipFile:
-            raise HTTPException(status_code=400, detail="Invalid ZIP archive.")
+        except zipfile.BadZipFile as exc:
+            raise HTTPException(status_code=400, detail="Invalid ZIP archive.") from exc
 
 
 @router.post("/snapshot")

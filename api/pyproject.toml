@@ -46,10 +46,13 @@ line-length = 100
 target-version = "py312"
 
 [tool.ruff.lint]
-# ruff's default rule set omits DTZ001, DTZ005, DTZ006, DTZ007, DTZ011, DTZ012
-# and DTZ901. The project lints with the default set, so select DTZ explicitly
-# to keep timezone-naive dates and datetimes flagged.
-extend-select = ["DTZ"]
+# DTZ: ruff's default rule set omits DTZ001, DTZ005, DTZ006, DTZ007, DTZ011,
+# DTZ012 and DTZ901, so select the linter explicitly to keep timezone-naive
+# dates and datetimes flagged.
+# B: the default set carries part of flake8-bugbear (B006, B008 and B023), so
+# select the linter in full for the rest, such as B011 on `assert False` and
+# B904 on exceptions re-raised without a cause.
+extend-select = ["DTZ", "B"]
 
 [tool.ruff.lint.flake8-bugbear]
 # FastAPI declares dependencies and parameters through default-argument calls.

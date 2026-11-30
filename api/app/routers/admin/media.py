@@ -503,12 +503,12 @@ async def requeue_media_asset(
     await session.commit()
     try:
         process_media_asset.delay(str(asset_id))
-    except Exception:
+    except Exception as exc:
         logger.exception("Could not queue reprocessing for asset %s", asset_id)
         raise HTTPException(
             status_code=503,
             detail="The processing queue is unreachable; try again once it is back.",
-        )
+        ) from exc
     return {"ok": True}
 
 

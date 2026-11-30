@@ -77,7 +77,7 @@ async def _unique_post_slug(session: AsyncSession, title: str) -> str:
     """
     base = _slugify(title)
     candidate = base
-    for attempt in range(8):
+    for _ in range(8):
         existing = await session.execute(select(Post.id).where(Post.slug == candidate).limit(1))
         if existing.first() is None:
             return candidate
@@ -180,9 +180,11 @@ async def create_post(
 
     try:
         await session.flush()
-    except IntegrityError:
+    except IntegrityError as exc:
         await session.rollback()
-        raise HTTPException(status_code=409, detail="Could not allocate a unique post slug")
+        raise HTTPException(
+            status_code=409, detail="Could not allocate a unique post slug"
+        ) from exc
 
     # Attach any uploaded media. Each asset inherits this post's visibility
     # (subject to min(self, parent) at read time). Caller may pass an empty list.
