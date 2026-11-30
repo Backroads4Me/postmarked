@@ -17,7 +17,7 @@ def _is_weak_secret(v: str | None) -> bool:
     Applied only to SECRET_KEY. Identifiers such as OIDC_CLIENT_ID are public
     by design and carry no entropy requirement.
     """
-    if _is_placeholder(v):
+    if v is None or _is_placeholder(v):
         return True
     stripped = v.strip()
     return len(stripped) < _MIN_SECRET_LENGTH or len(set(stripped)) < 8
@@ -76,5 +76,7 @@ _raw_secret = os.getenv("SECRET_KEY")
 # a value anybody can read out of the source. The cost is that sessions do not
 # survive a restart without a real SECRET_KEY, which is the intended nudge.
 SECRET: str = (
-    _raw_secret if not _is_weak_secret(_raw_secret) else secrets.token_urlsafe(64)
+    _raw_secret
+    if _raw_secret is not None and not _is_weak_secret(_raw_secret)
+    else secrets.token_urlsafe(64)
 )

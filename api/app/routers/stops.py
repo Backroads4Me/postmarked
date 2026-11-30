@@ -274,6 +274,7 @@ async def get_post(
         raise HTTPException(status_code=404, detail="Post not found")
 
     stop = post.stop
+    assert stop is not None  # inner join on Stop excludes posts with stop_id IS NULL
     trip = stop.trip
 
     poi_out = None

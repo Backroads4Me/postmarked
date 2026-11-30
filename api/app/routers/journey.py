@@ -508,9 +508,10 @@ async def get_trip_segment(
     posts = list((await session.execute(posts_query)).scalars().all())
 
     summary = _trip_summary_out(trip, stops, user)
+    assert summary is not None  # trip is guaranteed non-None by the 404 guard above
     return PublicTripSegmentDetail(
         **summary.model_dump(),
         body=trip.body,
-        stops=[_stop_out(s, coords, user) for s in stops if _stop_out(s, coords, user)],
+        stops=[stop_out for s in stops if (stop_out := _stop_out(s, coords, user))],
         posts=[await _post_out(post, coords, user) for post in posts],
     )
