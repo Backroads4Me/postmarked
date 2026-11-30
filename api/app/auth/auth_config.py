@@ -88,6 +88,7 @@ def backfill_notification_preference(
 
 
 class UserManager(UUIDIDMixin, BaseUserManager[User, uuid.UUID]):
+    user_db: SQLAlchemyUserDatabase[User, uuid.UUID]
     reset_password_token_secret = SECRET
     verification_token_secret = SECRET
 

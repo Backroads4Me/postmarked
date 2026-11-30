@@ -60,6 +60,7 @@ def _derivative_path(asset: MediaAsset, variant: str) -> str | None:
 
 
 def _required_derivatives_exist(asset: MediaAsset) -> bool:
+    required: tuple[str, ...]
     if asset.kind == MediaKind.PHOTO:
         required = ("webp",)
     elif asset.kind == MediaKind.VIDEO:

@@ -1,4 +1,3 @@
-import json
 import logging
 import uuid
 from datetime import UTC, datetime
@@ -6,6 +5,7 @@ from datetime import UTC, datetime
 import redis.asyncio as aioredis
 from fastapi import APIRouter, Depends, HTTPException, Query, Response
 from geoalchemy2 import Geometry
+from pydantic import ValidationError
 from sqlalchemy import cast, func, or_, select
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import selectinload
@@ -22,6 +22,7 @@ from app.schemas.journey import (
     PublicTripSegmentSummary,
     RecentUpdate,
     TimelineOut,
+    WeatherOut,
 )
 from app.services.coordinates import usable_coordinates
 from app.services.current_stop import select_home_stop
@@ -56,18 +57,26 @@ def _redis() -> aioredis.Redis:
     return _redis_client
 
 
-async def _cached_weather_and_publish_coords(current_stop) -> dict | None:
+async def _cached_weather_and_publish_coords(current_stop) -> WeatherOut | None:
     """Read cached weather and publish the current coords for the refresh task.
 
-    Never makes an external call and never raises: if Redis is unavailable the
-    homepage simply renders without weather.
+    Never makes an external call and never raises: if Redis is unavailable, or
+    the cached payload no longer matches WeatherOut, the homepage renders
+    without weather.
     """
     try:
         client = _redis()
         if current_stop and current_stop.latitude is not None and current_stop.longitude is not None:
             await client.set(WEATHER_COORDS_KEY, f"{current_stop.latitude},{current_stop.longitude}")
         cached = await client.get(weather_cache_key())
-        return json.loads(cached) if cached else None
+        return WeatherOut.model_validate_json(cached) if cached else None
+    except ValidationError as exc:
+        # refresh_weather writes a hand-built dict, so a payload that drifts from
+        # WeatherOut reaches here rather than failing at the write. Logged apart
+        # from cache errors because it persists until the entry expires, while a
+        # Redis fault clears as soon as Redis returns.
+        logger.warning("Cached weather does not match WeatherOut: %s", exc)
+        return None
     except Exception as exc:  # noqa: BLE001 - cache is best-effort
         logger.warning("Weather cache read failed: %s", exc)
         return None
@@ -137,7 +146,11 @@ async def _coordinates_for_stops(
     return {row.id: usable_coordinates(row.latitude, row.longitude) for row in result.all()}
 
 
-def _stop_out(stop: Stop | None, coords: dict[uuid.UUID, tuple[float, float]], user) -> PublicStopSummary | None:
+def _stop_out(
+    stop: Stop | None,
+    coords: dict[uuid.UUID, tuple[float | None, float | None]],
+    user,
+) -> PublicStopSummary | None:
     if not stop:
         return None
     if stop.status != StopStatus.PUBLISHED:
@@ -199,7 +212,11 @@ def _trip_summary_out(trip: Trip | None, stops: list[Stop], user=None) -> Public
     )
 
 
-async def _post_out(post: Post, coords: dict[uuid.UUID, tuple[float, float]], user) -> PublicPostSummary:
+async def _post_out(
+    post: Post,
+    coords: dict[uuid.UUID, tuple[float | None, float | None]],
+    user,
+) -> PublicPostSummary:
     stop = _stop_out(post.stop, coords, user)
     return PublicPostSummary(
         id=post.id,
@@ -508,9 +525,10 @@ async def get_trip_segment(
     posts = list((await session.execute(posts_query)).scalars().all())
 
     summary = _trip_summary_out(trip, stops, user)
+    assert summary is not None  # trip is guaranteed non-None by the 404 guard above
     return PublicTripSegmentDetail(
         **summary.model_dump(),
         body=trip.body,
-        stops=[_stop_out(s, coords, user) for s in stops if _stop_out(s, coords, user)],
+        stops=[stop_out for s in stops if (stop_out := _stop_out(s, coords, user))],
         posts=[await _post_out(post, coords, user) for post in posts],
     )

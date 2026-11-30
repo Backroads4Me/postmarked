@@ -1,6 +1,16 @@
 from collections import defaultdict
 from collections.abc import Iterable
 from datetime import UTC, datetime
+from typing import Any, Protocol
+
+
+class _TripLike(Protocol):
+    @property
+    def id(self) -> Any: ...
+    @property
+    def start_date(self) -> datetime | None: ...
+    @property
+    def end_date(self) -> datetime | None: ...
 
 
 def trip_effective_start(trip, stops: Iterable) -> datetime | None:
@@ -15,7 +25,7 @@ def trip_effective_start(trip, stops: Iterable) -> datetime | None:
     return min(dates) if dates else None
 
 
-def order_trips_newest_first[T](trips: Iterable[T], stops: Iterable) -> list[tuple[T, list]]:
+def order_trips_newest_first[T: _TripLike](trips: Iterable[T], stops: Iterable) -> list[tuple[T, list]]:
     """Pair each trip with its stops, newest effective start first.
 
     Undated trips sort last; ties break on trip id so the order is stable.

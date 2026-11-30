@@ -1,8 +1,19 @@
 from collections.abc import Iterable
-from datetime import date
-from typing import Literal
+from datetime import date, datetime
+from typing import Literal, Protocol
 
 HomeStopKind = Literal["live", "previous", "upcoming"]
+
+
+class _StopLike(Protocol):
+    @property
+    def is_current(self) -> bool: ...
+    @property
+    def start_date(self) -> datetime | None: ...
+    @property
+    def end_date(self) -> datetime | None: ...
+    @property
+    def sort_order(self) -> int | None: ...
 
 
 def contains_today(stop, today: date) -> bool:
@@ -34,7 +45,7 @@ def _selection_key(stop) -> tuple[date, int, str]:
     return start, sort_order, identity
 
 
-def select_live_stop[StopT](stops: Iterable[StopT], today: date) -> StopT | None:
+def select_live_stop[StopT: _StopLike](stops: Iterable[StopT], today: date) -> StopT | None:
     """Select one live stop, preferring an explicit marker before route order."""
     live = [stop for stop in stops if is_live_current_stop(stop, today)]
     explicit = [stop for stop in live if stop.is_current]
@@ -42,7 +53,7 @@ def select_live_stop[StopT](stops: Iterable[StopT], today: date) -> StopT | None
     return max(candidates, key=_selection_key, default=None)
 
 
-def select_home_stop[StopT](
+def select_home_stop[StopT: _StopLike](
     stops: Iterable[StopT], today: date
 ) -> tuple[StopT | None, HomeStopKind | None]:
     """Select the home card's live, previous, or upcoming stop."""

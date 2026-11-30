@@ -46,7 +46,7 @@ async def create_trip_admin(
 
     trip = (
         await session.execute(select(Trip).where(Trip.id == trip.id).options(selectinload(Trip.cover_media)))
-    ).scalars().first()
+    ).scalars().one()
     return trip
 
 @router.get("/{id}", response_model=TripOut)

@@ -60,6 +60,12 @@ def weather_cache_key() -> str:
     return f"weather:current:{weather_temperature_unit()}"
 
 
+def _wmo_label(code: object) -> str:
+    if isinstance(code, int) and not isinstance(code, bool):
+        return WMO_CODES.get(code, "Unknown")
+    return "Unknown"
+
+
 def _round(value, default=0) -> int:
     try:
         return round(float(value))
@@ -109,14 +115,14 @@ def _fetch_open_meteo(lat: float, lon: float) -> dict | None:
                 "day": _weekday(times[i]) if i < len(times) else "",
                 "high": _round(highs[i]) if i < len(highs) else 0,
                 "low": _round(lows[i]) if i < len(lows) else 0,
-                "label": WMO_CODES.get(code, "Unknown"),
+                "label": _wmo_label(code),
             }
         )
 
     return {
         "current": {
             "temp": _round(current.get("temperature_2m")),
-            "label": WMO_CODES.get(current.get("weather_code"), "Unknown"),
+            "label": _wmo_label(current.get("weather_code")),
         },
         "forecast": forecast,
     }

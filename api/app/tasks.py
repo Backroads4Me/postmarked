@@ -351,6 +351,16 @@ def _immutable_derivative(
     return final_path, f"/media/{asset_id}/{filename}"
 
 
+def _dominant_color(image: Image.Image) -> str:
+    """Measure average #rrggbb color after normalizing any Pillow mode to RGB."""
+    rgb = image.convert("RGB")
+    rgb.thumbnail((1, 1))
+    pixel = rgb.getpixel((0, 0))
+    assert isinstance(pixel, tuple)
+    r, g, b = pixel
+    return f"#{r:02x}{g:02x}{b:02x}"
+
+
 def _media_lock_key(asset_id: uuid.UUID) -> int:
     """Map an asset UUID to PostgreSQL's signed 64-bit advisory-lock key."""
     return int.from_bytes(asset_id.bytes[:8], byteorder="big", signed=True)
@@ -544,7 +554,8 @@ def process_media_asset(asset_id: str):
         # Image processing
         if asset.kind == MediaKind.PHOTO:
             try:
-                with Image.open(file_path) as img:
+                with Image.open(file_path) as raw_img:
+                    img: Image.Image = raw_img
                     # Fix orientation and extract GPS from EXIF
                     exif = img.getexif()
                     if exif:
@@ -594,12 +605,7 @@ def process_media_asset(asset_id: str):
                         derivative_paths["webp_sm"] = sm_url
 
                     # Dominant color from the already-thumbnailed full copy
-                    full.thumbnail((1, 1))
-                    color = full.getpixel((0, 0))
-                    if isinstance(color, int):
-                        asset.dominant_color = f"#{color:06x}"
-                    else:
-                        asset.dominant_color = f"#{color[0]:02x}{color[1]:02x}{color[2]:02x}"
+                    asset.dominant_color = _dominant_color(full)
 
                     # Blurhash from original — blurhash.encode closes the image object
                     img.thumbnail((32, 32))
@@ -743,12 +749,12 @@ def dispatch_comment_notification(comment_id: str):
 
         # Resolve target label
         if comment.target_kind == "post":
-            target = db.get(Post, comment.target_id)
-            target_label = target.title if target else str(comment.target_id)
-            target_url = _post_url(target) if target else _base_url()
+            post = db.get(Post, comment.target_id)
+            target_label = post.title if post else str(comment.target_id)
+            target_url = _post_url(post) if post else _base_url()
         elif comment.target_kind == "stop":
-            target = db.get(Stop, comment.target_id)
-            target_label = (target.place_name or target.title) if target else str(comment.target_id)
+            stop = db.get(Stop, comment.target_id)
+            target_label = (stop.place_name or stop.title) if stop else str(comment.target_id)
             target_url = _base_url()
         else:
             target_label = f"{comment.target_kind} {comment.target_id}"

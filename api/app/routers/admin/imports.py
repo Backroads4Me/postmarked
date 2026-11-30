@@ -321,8 +321,8 @@ async def apply_import(
     if not trip and req.create_trip:
         slug = re.sub(r'[^a-z0-9]+', '-', (import_run.trip_title_from_file or "imported-trip").lower()).strip('-')
         # Ensure unique slug
-        existing = await session.execute(select(Trip).where(Trip.slug == slug))
-        if existing.scalars().first():
+        existing_trip = await session.execute(select(Trip).where(Trip.slug == slug))
+        if existing_trip.scalars().first():
             slug = f"{slug}-{str(import_run.id)[:8]}"
         trip = Trip(
             slug=slug,

@@ -274,6 +274,7 @@ async def get_post(
         raise HTTPException(status_code=404, detail="Post not found")
 
     stop = post.stop
+    assert stop is not None  # inner join on Stop excludes posts with stop_id IS NULL
     trip = stop.trip
 
     poi_out = None
@@ -357,8 +358,8 @@ async def get_post(
         if not user:
             sib_q = sib_q.where(Post.visibility == Visibility.PUBLIC)
         sib_rows = (await session.execute(sib_q)).all()
-        for i, row in enumerate(sib_rows):
-            if row.slug == post.slug:
+        for i, sib_row in enumerate(sib_rows):
+            if sib_row.slug == post.slug:
                 if i > 0:
                     prev_activity = PublicPostSibling(
                         slug=sib_rows[i - 1].slug,
