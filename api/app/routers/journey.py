@@ -5,6 +5,7 @@ from datetime import UTC, datetime
 import redis.asyncio as aioredis
 from fastapi import APIRouter, Depends, HTTPException, Query, Response
 from geoalchemy2 import Geometry
+from pydantic import ValidationError
 from sqlalchemy import cast, func, or_, select
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import selectinload
@@ -59,8 +60,9 @@ def _redis() -> aioredis.Redis:
 async def _cached_weather_and_publish_coords(current_stop) -> WeatherOut | None:
     """Read cached weather and publish the current coords for the refresh task.
 
-    Never makes an external call and never raises: if Redis is unavailable the
-    homepage simply renders without weather.
+    Never makes an external call and never raises: if Redis is unavailable, or
+    the cached payload no longer matches WeatherOut, the homepage renders
+    without weather.
     """
     try:
         client = _redis()
@@ -68,6 +70,13 @@ async def _cached_weather_and_publish_coords(current_stop) -> WeatherOut | None:
             await client.set(WEATHER_COORDS_KEY, f"{current_stop.latitude},{current_stop.longitude}")
         cached = await client.get(weather_cache_key())
         return WeatherOut.model_validate_json(cached) if cached else None
+    except ValidationError as exc:
+        # refresh_weather writes a hand-built dict, so a payload that drifts from
+        # WeatherOut reaches here rather than failing at the write. Logged apart
+        # from cache errors because it persists until the entry expires, while a
+        # Redis fault clears as soon as Redis returns.
+        logger.warning("Cached weather does not match WeatherOut: %s", exc)
+        return None
     except Exception as exc:  # noqa: BLE001 - cache is best-effort
         logger.warning("Weather cache read failed: %s", exc)
         return None
