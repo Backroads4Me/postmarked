@@ -9,7 +9,6 @@ from urllib.parse import urlencode
 import jwt
 from fastapi import APIRouter, Depends, HTTPException, Query, Request, status
 from fastapi.responses import RedirectResponse
-from fastapi_users import BaseUserManager
 from fastapi_users.authentication import Strategy
 from fastapi_users.exceptions import UserAlreadyExists, UserNotExists
 from fastapi_users.jwt import decode_jwt
@@ -25,6 +24,7 @@ from httpx_oauth.integrations.fastapi import OAuth2AuthorizeCallback, OAuth2Auth
 
 from app.auth.auth_config import (
     SECRET,
+    UserManager,
     auth_backend,
     current_active_user,
     fastapi_users_app,
@@ -217,7 +217,7 @@ async def _complete_link(
     token: dict,
     link_user_id: str,
     linking_user: User | None,
-    user_manager: BaseUserManager[User, uuid.UUID],
+    user_manager: UserManager,
 ) -> RedirectResponse:
     """Attach an IdP identity to the signed-in account that started the flow."""
     # The state is signed, but it is replayable by anyone who obtains the URL.
@@ -273,7 +273,7 @@ async def _complete_link(
 @router.get("/callback")
 async def oidc_callback(
     request: Request,
-    user_manager: BaseUserManager[User, uuid.UUID] = Depends(get_user_manager),
+    user_manager: UserManager = Depends(get_user_manager),
     strategy: Strategy[User, uuid.UUID] = Depends(auth_backend.get_strategy),
     linking_user: User | None = Depends(current_user_optional),
 ):

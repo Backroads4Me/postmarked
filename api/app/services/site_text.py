@@ -1,7 +1,9 @@
+from typing import Any
+
 from app.models.content import SiteTextSection
 from app.schemas.site_text import SiteTextSectionOut
 
-DEFAULT_SITE_TEXT_SECTIONS = [
+DEFAULT_SITE_TEXT_SECTIONS: list[dict[str, Any]] = [
     {
         "page_key": "home",
         "section_key": "header",

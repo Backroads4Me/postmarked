@@ -554,7 +554,8 @@ def process_media_asset(asset_id: str):
         # Image processing
         if asset.kind == MediaKind.PHOTO:
             try:
-                with Image.open(file_path) as img:
+                with Image.open(file_path) as raw_img:
+                    img: Image.Image = raw_img
                     # Fix orientation and extract GPS from EXIF
                     exif = img.getexif()
                     if exif:
@@ -748,12 +749,12 @@ def dispatch_comment_notification(comment_id: str):
 
         # Resolve target label
         if comment.target_kind == "post":
-            target = db.get(Post, comment.target_id)
-            target_label = target.title if target else str(comment.target_id)
-            target_url = _post_url(target) if target else _base_url()
+            post = db.get(Post, comment.target_id)
+            target_label = post.title if post else str(comment.target_id)
+            target_url = _post_url(post) if post else _base_url()
         elif comment.target_kind == "stop":
-            target = db.get(Stop, comment.target_id)
-            target_label = (target.place_name or target.title) if target else str(comment.target_id)
+            stop = db.get(Stop, comment.target_id)
+            target_label = (stop.place_name or stop.title) if stop else str(comment.target_id)
             target_url = _base_url()
         else:
             target_label = f"{comment.target_kind} {comment.target_id}"
