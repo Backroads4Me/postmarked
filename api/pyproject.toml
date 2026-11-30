@@ -75,6 +75,11 @@ extend-immutable-calls = ["fastapi.Depends", "fastapi.File", "fastapi.Query"]
 [tool.mypy]
 python_version = "3.12"
 strict = true
+# app/ and several of its subdirectories are namespace packages, so without a
+# package base mypy maps app/schemas/account.py and app/routers/account.py both
+# to "account" and stops. The base makes them app.schemas.account and
+# app.routers.account, matching how the code imports itself.
+explicit_package_bases = true
 
 [tool.setuptools.packages.find]
 include = ["app*"]
