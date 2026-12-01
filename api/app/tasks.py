@@ -62,7 +62,9 @@ ORIGINALS_PATH = os.getenv("ORIGINALS_PATH", os.path.join(MEDIA_DIR, "originals"
 DERIVATIVES_PATH = os.getenv("DERIVATIVES_PATH", os.path.join(MEDIA_DIR, "derivatives"))
 
 celery_app = Celery("postmarked_tasks", broker=REDIS_URL)
-celery_app.conf.timezone = os.getenv("CELERY_TIMEZONE", "UTC")
+# Set through conf.update: celery-types declares conf.timezone as a read-only
+# tzinfo, while Celery's timezone setting takes a zone name.
+celery_app.conf.update(timezone=os.getenv("CELERY_TIMEZONE", "UTC"))
 # Bound every task, and redeliver rather than drop when a worker child dies:
 # with the defaults a message is acked on receipt, so an OOM-killed transcode
 # left its asset PENDING forever with nothing to retry it.
@@ -116,7 +118,8 @@ def _approved_notification_users(db, frequency: NotificationFrequency):
             select(User, NotificationPreference)
             .join(NotificationPreference, NotificationPreference.user_id == User.id)
             .where(
-                User.is_active.is_(True),
+                # See app/models/user.py on the fastapi-users column typing.
+                User.is_active.is_(True),  # type: ignore[attr-defined]
                 User.approval_state == ApprovalState.APPROVED,
                 NotificationPreference.email_opted_in.is_(True),
                 NotificationPreference.frequency == frequency,
@@ -774,7 +777,7 @@ def dispatch_comment_notification(comment_id: str):
 
         admins = db.execute(
             select(User).where(
-                User.is_active.is_(True),
+                User.is_active.is_(True),  # type: ignore[attr-defined]
                 User.role == UserRole.ADMIN,
             )
         ).scalars().all()
@@ -794,8 +797,8 @@ def dispatch_comment_notification(comment_id: str):
         prior_commenters = (
             db.execute(
                 select(User).where(
-                    User.is_active.is_(True),
-                    User.id.in_(prior_author_ids),
+                    User.is_active.is_(True),  # type: ignore[attr-defined]
+                    User.id.in_(prior_author_ids),  # type: ignore[attr-defined]
                 )
             ).scalars().all()
             if prior_author_ids

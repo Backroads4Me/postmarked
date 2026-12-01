@@ -12,6 +12,13 @@ from app.models.enums import ApprovalState, NotificationFrequency, UserRole
 from app.models.oauth_account import OAuthAccount
 
 
+# fastapi-users declares the inherited columns (id, email, is_active, ...) as
+# plain Python types under TYPE_CHECKING, which is what makes User satisfy its
+# UserProtocol. Instance attribute reads are therefore typed correctly, but at
+# class level mypy sees bool/UUID rather than the InstrumentedAttribute
+# SQLAlchemy installs, so SQL expressions such as User.is_active.is_(True) need
+# a per-site `# type: ignore`. Annotating them as Mapped[...] here instead
+# breaks UserProtocol conformance.
 class User(SQLAlchemyBaseUserTableUUID, Base):
     display_name: Mapped[str | None] = mapped_column(String, nullable=True)
     avatar_path: Mapped[str | None] = mapped_column(String, nullable=True)

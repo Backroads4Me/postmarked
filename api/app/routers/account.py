@@ -85,7 +85,11 @@ async def update_profile(
         raise HTTPException(status_code=400, detail="Current password is incorrect")
 
     existing = await session.execute(
-        select(User).where(func.lower(User.email) == email, User.id != user.id)
+        # See app/models/user.py on the fastapi-users column typing.
+        select(User).where(
+            func.lower(User.email) == email,
+            User.id != user.id,  # type: ignore[arg-type]
+        )
     )
     if existing.scalars().first():
         raise HTTPException(status_code=409, detail="Email is already in use")

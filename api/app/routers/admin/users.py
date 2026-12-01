@@ -203,7 +203,11 @@ async def update_user_profile(
             detail="Email cannot be changed for SSO-linked accounts",
         )
     existing = await session.execute(
-        select(User).where(func.lower(User.email) == email, User.id != user_id)
+        # See app/models/user.py on the fastapi-users column typing.
+        select(User).where(
+            func.lower(User.email) == email,
+            User.id != user_id,  # type: ignore[arg-type]
+        )
     )
     if existing.scalars().first():
         raise HTTPException(status_code=409, detail="Email already in use")
