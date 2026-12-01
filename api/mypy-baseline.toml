@@ -1,0 +1,15 @@
+# The enforced mypy configuration: mypy's default checks, which must stay at
+# zero errors. CI runs it as a gate.
+#
+# pyproject.toml's [tool.mypy] sets strict = true, which is the target to work
+# toward, not a passing state. mypy reads a single configuration file, so the
+# settings below that are not about strictness are duplicated from there and
+# have to be kept in step with it.
+
+[tool.mypy]
+python_version = "3.12"
+explicit_package_bases = true
+
+[[tool.mypy.overrides]]
+module = ["blurhash"]
+ignore_missing_imports = true
