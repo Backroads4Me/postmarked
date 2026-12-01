@@ -48,6 +48,10 @@ For routine disaster recovery, Postmarked writes database dumps to
 - A daily snapshot runs at `BACKUP_HOUR`:`BACKUP_MINUTE` in the server's time
   zone and retains the latest `BACKUP_RETENTION` dumps.
 - **Snapshot Database Now** on the admin Backup page creates a dump on demand.
+- Both dumps run on the `worker` service, and the daily one is scheduled by
+  `beat`. A stopped worker leaves **Snapshot Database Now** reporting success
+  with no dump written; a stopped `beat` skips the daily snapshot. Neither
+  raises an error, so check that both services are up.
 - Database dumps do not contain media. Copy `derivatives` separately with a
   file backup tool such as `rsync`, `restic`, or `borg`.
 
