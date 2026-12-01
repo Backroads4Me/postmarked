@@ -201,7 +201,11 @@ class UserManager(UUIDIDMixin, BaseUserManager[User, uuid.UUID]):
             f'<p><a href="{approval_url}">Manage users</a></p>'
         )
         admins = (await session.execute(
-            select(User).where(User.role == UserRole.ADMIN, User.is_active.is_(True))
+            # See app/models/user.py on the fastapi-users column typing.
+            select(User).where(
+                User.role == UserRole.ADMIN,
+                User.is_active.is_(True),  # type: ignore[attr-defined]
+            )
         )).scalars().all()
         # Hand the delivery to the worker: sending inline blocked the single
         # event loop for a full SMTP round trip per admin, inside the
