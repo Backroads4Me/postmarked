@@ -37,6 +37,9 @@ jobs:
       - name: Lint
         run: uv run --frozen ruff check app tests
 
+      - name: Type check
+        run: uv run --frozen mypy --config-file mypy-baseline.toml app
+
       - name: Run tests
         run: uv run --frozen pytest tests -q
 
