@@ -1889,6 +1889,7 @@ dependencies = [
     { name = "fastapi", extra = ["standard"] },
     { name = "fastapi-users", extra = ["oauth", "sqlalchemy"] },
     { name = "geoalchemy2" },
+    { name = "httpx" },
     { name = "openpyxl" },
     { name = "pillow" },
     { name = "pillow-heif" },
@@ -1907,7 +1908,6 @@ dependencies = [
 [package.optional-dependencies]
 dev = [
     { name = "celery-types" },
-    { name = "httpx" },
     { name = "mypy" },
     { name = "pytest" },
     { name = "pytest-asyncio" },
@@ -1926,7 +1926,7 @@ requires-dist = [
     { name = "fastapi", extras = ["standard"], specifier = ">=0.110.0" },
     { name = "fastapi-users", extras = ["sqlalchemy", "oauth"], specifier = ">=13.0.0" },
     { name = "geoalchemy2", specifier = ">=0.14.7" },
-    { name = "httpx", marker = "extra == 'dev'", specifier = ">=0.27.0" },
+    { name = "httpx", specifier = ">=0.27.0" },
     { name = "mypy", marker = "extra == 'dev'", specifier = ">=1.9.0" },
     { name = "openpyxl", specifier = ">=3.1.5" },
     { name = "pillow", specifier = ">=13.0.0" },
