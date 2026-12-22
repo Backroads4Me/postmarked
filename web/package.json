@@ -14,8 +14,8 @@
     "audit:whitespace": "node scripts/whitespace-audit.mjs"
   },
   "dependencies": {
-    "@astrojs/node": "^11.1.15",
-    "@astrojs/react": "^7.1.9",
+    "@astrojs/node": "^11.2.0",
+    "@astrojs/react": "^7.1.10",
     "@tailwindcss/vite": "^4.3.5",
     "@types/react": "^19.3.3",
     "@types/react-dom": "^19.2.3",
