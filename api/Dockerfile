@@ -26,7 +26,7 @@ ENV PYTHONPATH=/app
 
 # Pinned so the build tool itself is reproducible and auditable; 0.12.x
 # carried published advisories. Bump alongside dependency updates.
-RUN pip install uv==0.13.7
+RUN pip install uv==0.13.17
 
 COPY pyproject.toml uv.lock ./
 # Install production dependencies pinned by uv.lock (excludes [dev] extras)
