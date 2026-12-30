@@ -45,8 +45,11 @@ disaster-recovery path for a mature media library.
 For routine disaster recovery, Postmarked writes database dumps to
 `${MEDIA_DIR}/backups`:
 
-- A daily snapshot runs at `BACKUP_HOUR`:`BACKUP_MINUTE` in the server's time
-  zone and retains the latest `BACKUP_RETENTION` dumps.
+- A daily snapshot runs at `BACKUP_HOUR`:`BACKUP_MINUTE` UTC and retains the
+  latest `BACKUP_RETENTION` dumps. `TZ` does not affect this schedule. To use
+  another time zone, add `CELERY_TIMEZONE` to `.env` with an IANA name such as
+  `America/New_York`. It applies to every scheduled task, including the weekly
+  digest.
 - **Snapshot Database Now** on the admin Backup page creates a dump on demand.
 - Both dumps run on the `worker` service, and the daily one is scheduled by
   `beat`. A stopped worker leaves **Snapshot Database Now** reporting success
