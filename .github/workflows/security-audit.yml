@@ -33,8 +33,10 @@ jobs:
       - name: Export locked requirements
         run: uv export --frozen --no-emit-project -o "$RUNNER_TEMP/requirements.txt"
 
+      # Pillow has no fixed release for CVE-2026-137940 (GHSA-rr9w-vmjp-9cg9).
+      # Remove the --ignore-vuln flag once one ships.
       - name: Run pip-audit
-        run: uvx pip-audit -r "$RUNNER_TEMP/requirements.txt" --progress-spinner off
+        run: uvx pip-audit -r "$RUNNER_TEMP/requirements.txt" --progress-spinner off --ignore-vuln CVE-2026-137940
 
   web:
     name: Web dependency audit
